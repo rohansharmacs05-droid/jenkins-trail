@@ -10,7 +10,6 @@ pipeline {
     environment {
         IMAGE_NAME = 'rohansharma05/dockerhub-java-app1'
         IMAGE_TAG = 'latest'
-
         DOCKER_PATH = 'C:\\Users\\deeks\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin'
     }
 
@@ -49,7 +48,7 @@ pipeline {
             }
         }
 
-        stage('Docker Credential Check and Login') {
+        stage('Docker Login Diagnostic') {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'dockerhub-credentials-new',
@@ -57,45 +56,33 @@ pipeline {
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
                     powershell '''
+                        $ErrorActionPreference = "Stop"
+
                         $env:PATH = "$env:DOCKER_PATH;$env:PATH"
 
-                        Write-Host "Username received: $env:DOCKER_USER"
+                        Write-Host "Windows identity:"
+                        whoami
 
-                        if ([string]::IsNullOrWhiteSpace($env:DOCKER_TOKEN)) {
-                            Write-Host "ERROR: Token is empty"
-                            exit 1
-                        }
+                        Write-Host "Docker executable:"
+                        where.exe docker
 
-                        Write-Host "Token received: YES"
+                        Write-Host "Username:"
+                        Write-Host $env:DOCKER_USER
 
-                        $env:DOCKER_TOKEN | docker login `
-                            --username $env:DOCKER_USER `
-                            --password-stdin
+                        Write-Host "Token exists:"
+                        Write-Host (![string]::IsNullOrWhiteSpace($env:DOCKER_TOKEN))
 
-                        if ($LASTEXITCODE -ne 0) {
-                            exit 1
-                        }
-
-                        Write-Host "Docker login successful!"
+                        Write-Host "Token length:"
+                        Write-Host $env:DOCKER_TOKEN.Length
                     '''
                 }
-            }
-        }
-
-        stage('Docker Push') {
-            steps {
-                bat '''
-                    @echo off
-                    set "PATH=%DOCKER_PATH%;%PATH%"
-                    docker push %IMAGE_NAME%:%IMAGE_TAG%
-                '''
             }
         }
     }
 
     post {
         success {
-            echo 'Application built and Docker image pushed successfully!'
+            echo 'Diagnostic completed successfully!'
         }
 
         failure {
