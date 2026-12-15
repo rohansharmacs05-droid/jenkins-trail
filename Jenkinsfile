@@ -32,7 +32,6 @@ pipeline {
                 bat '''
                     @echo off
                     set "PATH=%DOCKER_PATH%;%PATH%"
-                    where docker
                     docker --version
                     docker info
                 '''
@@ -56,17 +55,22 @@ pipeline {
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
-                    bat '''
-                        @echo off
-                        set "PATH=%DOCKER_PATH%;%PATH%"
+                    powershell '''
+                        $env:PATH = "$env:DOCKER_PATH;$env:PATH"
 
-                        echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
+                        $env:DOCKER_TOKEN | docker login `
+                            --username $env:DOCKER_USER `
+                            --password-stdin
 
-                        if errorlevel 1 exit /b 1
+                        if ($LASTEXITCODE -ne 0) {
+                            exit 1
+                        }
 
-                        docker push %IMAGE_NAME%:%IMAGE_TAG%
+                        docker push "$env:IMAGE_NAME`:$env:IMAGE_TAG"
 
-                        if errorlevel 1 exit /b 1
+                        if ($LASTEXITCODE -ne 0) {
+                            exit 1
+                        }
 
                         docker logout
                     '''
