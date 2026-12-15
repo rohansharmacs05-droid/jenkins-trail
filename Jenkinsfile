@@ -7,7 +7,7 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = 'rohansharma05/dockerhub-java-app'
+        IMAGE_NAME = 'rohansharma05/dockerhub-java-app1'
         IMAGE_TAG = 'latest'
     }
 
